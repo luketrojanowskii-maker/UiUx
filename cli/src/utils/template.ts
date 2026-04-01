@@ -1,4 +1,4 @@
-import { readFile, mkdir, writeFile, cp, access, readdir } from 'node:fs/promises';
+import { readFile, mkdir, writeFile, cp, access, readdir, lstat, rm } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -168,12 +168,30 @@ async function copyDataAndScripts(targetSkillDir: string): Promise<void> {
 
   // Copy data
   if (await exists(dataSource)) {
+    // Remove existing symlink if present (symlinks can't be overwritten by cp)
+    try {
+      const stat = await lstat(dataTarget);
+      if (stat.isSymbolicLink()) {
+        await rm(dataTarget);
+      }
+    } catch {
+      // target doesn't exist yet, that's fine
+    }
     await mkdir(dataTarget, { recursive: true });
     await cp(dataSource, dataTarget, { recursive: true });
   }
 
   // Copy scripts
   if (await exists(scriptsSource)) {
+    // Remove existing symlink if present
+    try {
+      const stat = await lstat(scriptsTarget);
+      if (stat.isSymbolicLink()) {
+        await rm(scriptsTarget);
+      }
+    } catch {
+      // target doesn't exist yet, that's fine
+    }
     await mkdir(scriptsTarget, { recursive: true });
     await cp(scriptsSource, scriptsTarget, { recursive: true });
   }
